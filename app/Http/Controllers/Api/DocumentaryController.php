@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Documentary\StoreDocumentaryRequest;
+use App\Http\Requests\Documentary\UpdateDocumentaryRequest;
+use App\Http\Resources\DocumentaryResource;
+use App\Models\Documentary;
+use Illuminate\Http\JsonResponse;
+
+class DocumentaryController extends Controller
+{
+    public function index()
+    {
+        $documentaries = Documentary::with('person')->paginate(15);
+        return DocumentaryResource::collection($documentaries);
+    }
+
+    public function store(StoreDocumentaryRequest $request)
+    {
+        $data = $request->validated();
+        if (auth()->check()) {
+            $data['created_by'] = auth()->id();
+        }
+        $doc = Documentary::create($data);
+        return new DocumentaryResource($doc->load('person'));
+    }
+
+    public function show($id)
+    {
+        return new DocumentaryResource(Documentary::with('person')->findOrFail($id));
+    }
+
+    public function update(UpdateDocumentaryRequest $request, $id)
+    {
+        $doc = Documentary::findOrFail($id);
+        $doc->update($request->validated());
+        return new DocumentaryResource($doc);
+    }
+
+    public function destroy($id): JsonResponse
+    {
+        Documentary::findOrFail($id)->delete();
+        return response()->json(null, 204);
+    }
+}

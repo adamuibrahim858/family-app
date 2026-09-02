@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+
+@layer base {
+    :root {
+        --color-primary-50: #eef2ff;
+        --color-primary-500: #6366f1;
+        --color-primary-600: #4f46e5;
+        --color-primary-700: #4338ca;
+    }
+
+    body {
+        @apply bg-slate-50 text-slate-900 font-sans antialiased transition-colors duration-200;
+    }
+
+    .dark body {
+        @apply bg-slate-950 text-slate-100;
+    }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    @apply bg-slate-300 dark:bg-slate-700 rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+    @apply bg-slate-400 dark:bg-slate-600;
+}
+
+/* Custom UI Polish */
+.glass-panel {
+    @apply bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/60 dark:border-slate-800/60 shadow-sm rounded-xl;
+}
+
+/* Skeleton animation */
+@keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+.animate-shimmer {
+    background: linear-gradient(90deg, rgba(226,232,240,0.4) 0%, rgba(203,213,225,0.8) 50%, rgba(226,232,240,0.4) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+}
+.dark .animate-shimmer {
+    background: linear-gradient(90deg, rgba(30,41,59,0.4) 0%, rgba(51,65,85,0.8) 50%, rgba(30,41,59,0.4) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+}
+
+/* Tree styling */
+.tree-node-card {
+    @apply flex flex-col items-center p-4 bg-white dark:bg-slate-900 border-2 border-indigo-500/30 rounded-2xl shadow-lg transition-all duration-300 hover:shadow-indigo-500/20 hover:scale-105 cursor-pointer min-w-[180px];
+}
