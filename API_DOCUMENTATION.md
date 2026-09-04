@@ -442,8 +442,253 @@ Publish family documentaries and oral histories.
 
 ## 11. Histories & 12. Events
 
+### 12. Events API Matrix
+
+| Method | Endpoint | Description | Auth Required |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/events` | List events (Paginated, Searchable, Filterable by `type` and `status`) | No |
+| `POST` | `/api/events` | Create a new family event (Broadcasts notification to all users) | Yes (`Bearer`) |
+| `GET` | `/api/events/{id}` | Get single event details with creator, RSVP summary & user status | No |
+| `PUT` / `PATCH` | `/api/events/{id}` | Update existing event details | Yes (`Bearer`) |
+| `DELETE` | `/api/events/{id}` | Soft delete an event | Yes (`Bearer`) |
+| `POST` | `/api/events/{id}/rsvp` | Submit or update current user's RSVP status (`attending`, `maybe`, `declined`) | Yes (`Bearer`) |
+| `GET` | `/api/events/{id}/attendees` | Get list of user attendees and RSVP statuses for an event | No |
+| `GET` | `/api/events/{id}/participants` | Get list of family member participants and their designated roles | No |
+| `POST` | `/api/events/{id}/participants` | Add or update a family member participant with a designated role | Yes (`Bearer`) |
+| `DELETE` | `/api/events/{id}/participants/{person_id}` | Remove a family member participant from an event | Yes (`Bearer`) |
+
+---
+
 ### GET `/api/events`
-Fetch upcoming and past family events (Birthdays, Reunions, Ceremonies).
+Fetch upcoming and past family events with search, filtering, and pagination.
+
+**Query Parameters:**
+- `search` (string, optional): Search string in `title`, `description`, or `location`.
+- `type` (string, optional): Filter by event type (`birth`, `death`, `marriage`, `burial`, `reunion`, `anniversary`, `other`).
+- `status` (string, optional): Filter by status (`scheduled`, `completed`, `cancelled`).
+- `sort_field` (string, optional): Field to sort by (default: `starts_at`).
+- `sort_direction` (string, optional): `asc` or `desc` (default: `asc`).
+- `page` (integer, optional): Page number (default: `1`).
+- `per_page` (integer, optional): Items per page (default: `15`).
+
+**Response (`200 OK`):**
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "title": "Adeyemi Family Annual Reunion 2026",
+      "type": "reunion",
+      "description": "Multi-generational family gathering and cultural celebration.",
+      "starts_at": "2026-12-25T10:00:00.000000Z",
+      "ends_at": "2026-12-26T18:00:00.000000Z",
+      "location": "Heritage Convention Center, Ibadan",
+      "status": "scheduled",
+      "created_by": 1,
+      "creator": {
+        "id": 1,
+        "name": "Dr. Babatunde Adeleke",
+        "email": "babatunde@familyheritage.com"
+      },
+      "rsvp_summary": {
+        "attending": 12,
+        "maybe": 4,
+        "declined": 1,
+        "total": 17
+      },
+      "user_rsvp_status": "attending",
+      "participants": [
+        {
+          "id": 1,
+          "event_id": 1,
+          "person_id": 10,
+          "role": "Keynote Speaker & Host",
+          "person": {
+            "id": 10,
+            "first_name": "Adewale",
+            "last_name": "Adeyemi",
+            "gender": "male",
+            "passport": "https://example.com/storage/passports/adewale.jpg"
+          }
+        }
+      ],
+      "created_at": "2026-09-04T12:00:00.000000Z",
+      "updated_at": "2026-09-04T12:00:00.000000Z"
+    }
+  ],
+  "links": {
+    "first": "https://api.example.com/api/events?page=1",
+    "last": "https://api.example.com/api/events?page=1",
+    "prev": null,
+    "next": null
+  },
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "to": 1,
+    "total": 1
+  }
+}
+```
+
+---
+
+### POST `/api/events`
+Create a new family event. Automatically triggers a system-wide notification broadcast to all users.
+
+**Headers:**
+```http
+Authorization: Bearer <token>
+Content-Type: application/json
+Accept: application/json
+```
+
+**Request Body:**
+```json
+{
+  "title": "Adeyemi Family Annual Reunion 2026",
+  "type": "reunion",
+  "description": "Multi-generational family gathering and cultural celebration.",
+  "starts_at": "2026-12-25 10:00:00",
+  "ends_at": "2026-12-26 18:00:00",
+  "location": "Heritage Convention Center, Ibadan",
+  "status": "scheduled"
+}
+```
+
+**Response (`201 Created`):**
+```json
+{
+  "data": {
+    "id": 1,
+    "title": "Adeyemi Family Annual Reunion 2026",
+    "type": "reunion",
+    "description": "Multi-generational family gathering and cultural celebration.",
+    "starts_at": "2026-12-25T10:00:00.000000Z",
+    "ends_at": "2026-12-26T18:00:00.000000Z",
+    "location": "Heritage Convention Center, Ibadan",
+    "status": "scheduled",
+    "created_by": 1,
+    "creator": {
+      "id": 1,
+      "name": "Dr. Babatunde Adeleke",
+      "email": "babatunde@familyheritage.com"
+    },
+    "rsvp_summary": {
+      "attending": 0,
+      "maybe": 0,
+      "declined": 0,
+      "total": 0
+    },
+    "user_rsvp_status": null,
+    "created_at": "2026-09-04T12:00:00.000000Z"
+  }
+}
+```
+
+---
+
+### POST `/api/events/{id}/rsvp`
+Submit or update the authenticated user's RSVP status for an event.
+
+**Request Body:**
+```json
+{
+  "status": "attending"
+}
+```
+*Allowed `status` values:* `attending`, `maybe`, `declined`.
+
+**Response (`200 OK`):**
+```json
+{
+  "message": "RSVP status updated successfully",
+  "data": {
+    "id": 5,
+    "event_id": 1,
+    "user_id": 1,
+    "status": "attending",
+    "user": {
+      "id": 1,
+      "name": "Dr. Babatunde Adeleke",
+      "email": "babatunde@familyheritage.com"
+    },
+    "created_at": "2026-09-04T12:30:00.000000Z",
+    "updated_at": "2026-09-04T12:30:00.000000Z"
+  }
+}
+```
+
+---
+
+### GET `/api/events/{id}/attendees`
+Fetch all RSVPs/attendees for a specified event.
+
+**Response (`200 OK`):**
+```json
+{
+  "data": [
+    {
+      "id": 5,
+      "event_id": 1,
+      "user_id": 1,
+      "status": "attending",
+      "user": {
+        "id": 1,
+        "name": "Dr. Babatunde Adeleke",
+        "email": "babatunde@familyheritage.com"
+      },
+      "created_at": "2026-09-04T12:30:00.000000Z"
+    }
+  ]
+}
+```
+
+---
+
+### POST `/api/events/{id}/participants`
+Attach or update a family member (`person_id`) as an official participant for an event with a role.
+
+**Request Body:**
+```json
+{
+  "person_id": 10,
+  "role": "Keynote Speaker & Host"
+}
+```
+
+**Response (`201 Created`):**
+```json
+{
+  "data": {
+    "id": 1,
+    "event_id": 1,
+    "person_id": 10,
+    "role": "Keynote Speaker & Host",
+    "person": {
+      "id": 10,
+      "first_name": "Adewale",
+      "last_name": "Adeyemi",
+      "gender": "male"
+    },
+    "created_at": "2026-09-04T12:35:00.000000Z"
+  }
+}
+```
+
+---
+
+### DELETE `/api/events/{id}/participants/{person_id}`
+Remove a family member participant from an event.
+
+**Response (`200 OK`):**
+```json
+{
+  "message": "Participant removed successfully."
+}
+```
 
 ---
 
@@ -558,6 +803,8 @@ erDiagram
     USERS ||--o{ PERSONS : "creates"
     USERS ||--o{ GALLERIES : "creates"
     USERS ||--o{ DOCUMENTARIES : "creates"
+    USERS ||--o{ EVENTS : "creates"
+    USERS ||--o{ EVENT_ATTENDEES : "rsvps"
     
     PERSONS ||--o| HUSBANDS : "becomes"
     PERSONS ||--o| WIVES : "becomes"
@@ -572,6 +819,7 @@ erDiagram
     PERSONS ||--o| CHILDREN : "linked_child"
     
     EVENTS ||--o{ EVENT_PARTICIPANTS : "has"
+    EVENTS ||--o{ EVENT_ATTENDEES : "receives_rsvps"
     PERSONS ||--o{ EVENT_PARTICIPANTS : "participates"
 ```
 
@@ -635,4 +883,5 @@ All index list endpoints support standard pagination parameters:
 
 | Version | Date | Description | Author |
 | :--- | :--- | :--- | :--- |
-| `v1.0.0` | 2026-07-23 | Initial production release of Family Heritage API | Senior Backend Architect |\n
+| `v1.0.0` | 2026-07-23 | Initial production release of Family Heritage API | Senior Backend Architect |
+| `v1.1.0` | 2026-09-04 | Updated Events API: Added search/filtering, RSVP status endpoint, attendee list, participant role management, and automated broadcast notifications | Senior Backend Architect |\n

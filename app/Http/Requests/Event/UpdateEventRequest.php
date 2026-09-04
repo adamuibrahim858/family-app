@@ -15,7 +15,7 @@ class UpdateEventRequest extends FormRequest
             'type' => 'sometimes|required|in:birth,death,marriage,burial,reunion,anniversary,other',
             'description' => 'nullable|string',
             'starts_at' => 'sometimes|required|date',
-            'ends_at' => 'nullable|date',
+            'ends_at' => 'nullable|date|after_or_equal:starts_at',
             'location' => 'nullable|string|max:255',
             'status' => 'sometimes|required|in:scheduled,completed,cancelled',
         ];

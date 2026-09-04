@@ -55,6 +55,8 @@ Route::get('documentaries', [DocumentaryController::class, 'index']);
 Route::get('documentaries/{documentary}', [DocumentaryController::class, 'show']);
 Route::get('events', [EventController::class, 'index']);
 Route::get('events/{event}', [EventController::class, 'show']);
+Route::get('events/{id}/attendees', [EventController::class, 'attendees']);
+Route::get('events/{id}/participants', [EventController::class, 'participants']);
 
 // System & Dashboard Open Read Routes
 Route::get('notifications', [NotificationController::class, 'index']);
@@ -115,6 +117,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('events/{event}', [EventController::class, 'update']);
     Route::patch('events/{event}', [EventController::class, 'update']);
     Route::delete('events/{event}', [EventController::class, 'destroy']);
+    Route::post('events/{id}/rsvp', [EventController::class, 'rsvp']);
+    Route::post('events/{id}/participants', [EventController::class, 'addParticipant']);
+    Route::delete('events/{id}/participants/{person_id}', [EventController::class, 'removeParticipant']);
 
     // Notifications Write Action
     Route::post('notifications/{id}/read', [NotificationController::class, 'markAsRead']);
