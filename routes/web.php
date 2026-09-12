@@ -47,6 +47,9 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('/', DashboardIndex::class)->name('dashboard');
     Route::get('/dashboard', DashboardIndex::class);
 
+    // Direct Persons Profile Alias
+    Route::get('/persons/{person}', PersonsShow::class);
+
     // Family Module
     Route::prefix('family')->name('family.')->group(function () {
         Route::get('/persons', PersonsIndex::class)->name('persons.index');
