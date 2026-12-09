@@ -22,14 +22,16 @@ class AuthController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'role' => 'admin',
+            'role' => 'editor',
             'status' => 'active',
         ]);
 
         $token = $user->createToken('auth_token')->plainTextToken;
+        $person = $user->person;
 
         return response()->json([
             'data' => $user,
+            'person' => $person ? new \App\Http\Resources\PersonResource($person) : null,
             'access_token' => $token,
             'token_type' => 'Bearer',
         ], 201);
@@ -51,9 +53,11 @@ class AuthController extends Controller
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;
+        $person = $user->person;
 
         return response()->json([
             'data' => $user,
+            'person' => $person ? new \App\Http\Resources\PersonResource($person) : null,
             'access_token' => $token,
             'token_type' => 'Bearer',
         ]);
@@ -70,8 +74,12 @@ class AuthController extends Controller
 
     public function profile(Request $request)
     {
+        $user = $request->user();
+        $person = $user?->person;
+
         return response()->json([
-            'data' => $request->user()
+            'data' => $user,
+            'person' => $person ? new \App\Http\Resources\PersonResource($person) : null,
         ]);
     }
 }

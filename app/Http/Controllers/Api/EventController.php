@@ -39,9 +39,13 @@ class EventController extends Controller
             $query->where('status', $request->input('status'));
         }
 
+        $allowedSortFields = ['id', 'title', 'type', 'starts_at', 'ends_at', 'status', 'created_at'];
         $sortField = $request->input('sort_field', 'starts_at');
-        $sortDirection = $request->input('sort_direction', 'asc');
-        $perPage = $request->integer('per_page', 15);
+        if (!in_array($sortField, $allowedSortFields, true)) {
+            $sortField = 'starts_at';
+        }
+        $sortDirection = strtolower((string) $request->input('sort_direction', 'asc')) === 'desc' ? 'desc' : 'asc';
+        $perPage = max(1, min(100, $request->integer('per_page', 15)));
 
         $events = $query->orderBy($sortField, $sortDirection)->paginate($perPage);
 

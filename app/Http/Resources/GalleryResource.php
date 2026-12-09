@@ -14,10 +14,11 @@ class GalleryResource extends JsonResource
             'person_id' => $this->person_id,
             'title' => $this->title,
             'description' => $this->description,
-            'photos' => $this->photos ?? [],
-            'cover_photo' => $this->cover_photo,
+            'photos' => $this->images_list,
+            'cover_photo' => $this->cover_photo_url,
             'person' => new PersonResource($this->whenLoaded('person')),
             'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

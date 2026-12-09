@@ -23,7 +23,11 @@ class PersonController extends Controller
 
     public function store(StorePersonRequest $request): PersonResource
     {
-        $person = $this->personRepository->create($request->validated());
+        $data = $request->validated();
+        if (auth()->check() && empty($data['created_by'])) {
+            $data['created_by'] = auth()->id();
+        }
+        $person = $this->personRepository->create($data);
         return new PersonResource($person);
     }
 

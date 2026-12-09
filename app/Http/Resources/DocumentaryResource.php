@@ -21,6 +21,7 @@ class DocumentaryResource extends JsonResource
             'status' => $this->status,
             'person' => new PersonResource($this->whenLoaded('person')),
             'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

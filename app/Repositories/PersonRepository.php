@@ -34,7 +34,14 @@ class PersonRepository
             $query->where('marital_status', $filters['marital_status']);
         }
 
-        return $query->paginate($perPage);
+        if (!empty($filters['state'])) {
+            $query->where('state', $filters['state']);
+        }
+
+        $resolvedPerPage = isset($filters['per_page']) ? (int) $filters['per_page'] : $perPage;
+        $resolvedPerPage = max(1, min(100, $resolvedPerPage));
+
+        return $query->paginate($resolvedPerPage);
     }
 
     public function create(array $data): Person

@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ChildController;
 use App\Http\Controllers\Api\GalleryController;
 use App\Http\Controllers\Api\DocumentaryController;
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\FamilyHistoryController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\DashboardController;
 
@@ -51,6 +52,8 @@ Route::get('children/{child}', [ChildController::class, 'show']);
 // Content Open Read Routes
 Route::get('galleries', [GalleryController::class, 'index']);
 Route::get('galleries/{gallery}', [GalleryController::class, 'show']);
+Route::get('histories', [FamilyHistoryController::class, 'index']);
+Route::get('histories/{history}', [FamilyHistoryController::class, 'show']);
 Route::get('documentaries', [DocumentaryController::class, 'index']);
 Route::get('documentaries/{documentary}', [DocumentaryController::class, 'show']);
 Route::get('events', [EventController::class, 'index']);
@@ -107,6 +110,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('galleries/{gallery}', [GalleryController::class, 'update']);
     Route::patch('galleries/{gallery}', [GalleryController::class, 'update']);
     Route::delete('galleries/{gallery}', [GalleryController::class, 'destroy']);
+
+    Route::post('histories', [FamilyHistoryController::class, 'store']);
+    Route::put('histories/{history}', [FamilyHistoryController::class, 'update']);
+    Route::patch('histories/{history}', [FamilyHistoryController::class, 'update']);
+    Route::delete('histories/{history}', [FamilyHistoryController::class, 'destroy']);
 
     Route::post('documentaries', [DocumentaryController::class, 'store']);
     Route::put('documentaries/{documentary}', [DocumentaryController::class, 'update']);

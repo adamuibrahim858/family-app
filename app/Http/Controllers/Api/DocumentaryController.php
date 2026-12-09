@@ -8,12 +8,33 @@ use App\Http\Requests\Documentary\UpdateDocumentaryRequest;
 use App\Http\Resources\DocumentaryResource;
 use App\Models\Documentary;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class DocumentaryController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $documentaries = Documentary::with('person')->paginate(15);
+        $query = Documentary::with('person');
+
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('content', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
+        if ($request->filled('person_id')) {
+            $query->where('person_id', $request->integer('person_id'));
+        }
+
+        $perPage = max(1, min(100, $request->integer('per_page', 15)));
+        $documentaries = $query->orderBy('id', 'desc')->paginate($perPage);
+
         return DocumentaryResource::collection($documentaries);
     }
 
@@ -36,7 +57,7 @@ class DocumentaryController extends Controller
     {
         $doc = Documentary::findOrFail($id);
         $doc->update($request->validated());
-        return new DocumentaryResource($doc);
+        return new DocumentaryResource($doc->load('person'));
     }
 
     public function destroy($id): JsonResponse
