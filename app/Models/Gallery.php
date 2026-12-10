@@ -49,10 +49,11 @@ class Gallery extends Model
 
         if (is_array($this->photos)) {
             foreach ($this->photos as $photo) {
-                if (!empty($photo)) {
-                    $images[] = str_starts_with($photo, 'http') || str_starts_with($photo, '/')
-                        ? $photo
-                        : \Illuminate\Support\Facades\Storage::url($photo);
+                if (is_string($photo) && trim($photo) !== '') {
+                    $url = \App\Support\MediaUrl::toAbsolute($photo);
+                    if ($url !== null && !in_array($url, $images, true)) {
+                        $images[] = $url;
+                    }
                 }
             }
         }
@@ -60,10 +61,8 @@ class Gallery extends Model
         if ($this->relationLoaded('media') && $this->media) {
             foreach ($this->media as $item) {
                 if (!empty($item->file_path)) {
-                    $url = str_starts_with($item->file_path, 'http') || str_starts_with($item->file_path, '/')
-                        ? $item->file_path
-                        : \Illuminate\Support\Facades\Storage::url($item->file_path);
-                    if (!in_array($url, $images)) {
+                    $url = \App\Support\MediaUrl::toAbsolute($item->file_path);
+                    if ($url !== null && !in_array($url, $images, true)) {
                         $images[] = $url;
                     }
                 }
@@ -71,9 +70,10 @@ class Gallery extends Model
         }
 
         if (empty($images) && !empty($this->cover_photo)) {
-            $images[] = str_starts_with($this->cover_photo, 'http') || str_starts_with($this->cover_photo, '/')
-                ? $this->cover_photo
-                : \Illuminate\Support\Facades\Storage::url($this->cover_photo);
+            $url = \App\Support\MediaUrl::toAbsolute($this->cover_photo);
+            if ($url !== null) {
+                $images[] = $url;
+            }
         }
 
         return array_values($images);
@@ -86,8 +86,6 @@ class Gallery extends Model
             return $images[0] ?? null;
         }
 
-        return str_starts_with($this->cover_photo, 'http') || str_starts_with($this->cover_photo, '/')
-            ? $this->cover_photo
-            : \Illuminate\Support\Facades\Storage::url($this->cover_photo);
+        return \App\Support\MediaUrl::toAbsolute($this->cover_photo);
     }
 }

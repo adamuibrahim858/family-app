@@ -14,7 +14,7 @@ class FamilyHistoryResource extends JsonResource
             'person_id' => $this->person_id,
             'title' => $this->title,
             'content' => $this->content,
-            'image' => $this->image,
+            'image' => \App\Support\MediaUrl::toAbsolute($this->image),
             'period_start' => $this->period_start?->format('Y-m-d'),
             'period_end' => $this->period_end?->format('Y-m-d'),
             'created_by' => $this->created_by,

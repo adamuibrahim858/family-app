@@ -14,7 +14,7 @@ class GalleryController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Gallery::with('person');
+        $query = Gallery::with(['person', 'media']);
 
         if ($request->filled('search')) {
             $search = $request->input('search');
@@ -46,7 +46,7 @@ class GalleryController extends Controller
 
     public function show($id)
     {
-        return new GalleryResource(Gallery::with('person')->findOrFail($id));
+        return new GalleryResource(Gallery::with(['person', 'media'])->findOrFail($id));
     }
 
     public function update(UpdateGalleryRequest $request, $id)

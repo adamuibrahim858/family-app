@@ -31,11 +31,17 @@ class NotificationController extends Controller
     public function markAsRead(Request $request, $id): JsonResponse
     {
         $user = auth('sanctum')->user() ?? $request->user();
-        $notification = SystemNotification::where('user_id', $user->id)->findOrFail($id);
-        $notification->update([
-            'status' => 'read',
-            'read_at' => now(),
-        ]);
+        $notification = SystemNotification::where(function ($q) use ($user) {
+            $q->where('user_id', $user->id)
+                ->orWhereNull('user_id');
+        })->findOrFail($id);
+
+        if ($notification->user_id !== null) {
+            $notification->update([
+                'status' => 'read',
+                'read_at' => now(),
+            ]);
+        }
 
         return response()->json(['message' => 'Notification marked as read']);
     }

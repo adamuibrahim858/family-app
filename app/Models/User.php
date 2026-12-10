@@ -72,12 +72,12 @@ class User extends Authenticatable
             }
         }
 
-        $personById = Person::find($this->id);
-        if ($personById) {
-            return $personById;
-        }
+        return null;
+    }
 
-        return Person::where('created_by', $this->id)->first();
+    public function isAdmin(): bool
+    {
+        return in_array($this->role, ['super_admin', 'admin'], true);
     }
 
     public function hasPermission(string $permissionName): bool

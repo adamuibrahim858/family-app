@@ -56,13 +56,24 @@ class DocumentaryController extends Controller
     public function update(UpdateDocumentaryRequest $request, $id)
     {
         $doc = Documentary::findOrFail($id);
+        $user = $request->user();
+        if ($user && !$user->isAdmin() && $doc->created_by !== $user->id) {
+            abort(403, 'You can only update documentaries you created.');
+        }
+
         $doc->update($request->validated());
         return new DocumentaryResource($doc->load('person'));
     }
 
-    public function destroy($id): JsonResponse
+    public function destroy(Request $request, $id): JsonResponse
     {
-        Documentary::findOrFail($id)->delete();
+        $doc = Documentary::findOrFail($id);
+        $user = $request->user();
+        if ($user && !$user->isAdmin() && $doc->created_by !== $user->id) {
+            abort(403, 'You can only delete documentaries you created.');
+        }
+
+        $doc->delete();
         return response()->json(null, 204);
     }
 }

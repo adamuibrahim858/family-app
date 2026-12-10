@@ -13,7 +13,7 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
-            'passport' => $this->passport,
+            'passport' => \App\Support\MediaUrl::toAbsolute($this->passport),
             'phone' => $this->phone,
             'role' => $this->role,
             'status' => $this->status,

@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\WebAuthController;
 use App\Livewire\Auth\Login as AuthLogin;
 use App\Livewire\Dashboard\Index as DashboardIndex;
 use App\Livewire\Persons\Index as PersonsIndex;
@@ -28,21 +28,14 @@ use App\Livewire\Admin\Settings as AdminSettings;
 // Authentication Guest Routes
 Route::get('/login', AuthLogin::class)->name('login');
 
-// Logout Route
-Route::post('/logout', function () {
-    Auth::logout();
-    session()->invalidate();
-    session()->regenerateToken();
-    return redirect()->route('login');
-})->name('logout');
+// Logout Route (controller-backed so `php artisan route:cache` works in production)
+Route::post('/logout', [WebAuthController::class, 'logout'])->name('logout');
 
-// Root Route Redirect
-Route::get('/', function () {
-    return redirect()->route('admin.dashboard');
-});
+// Root Route Redirect (cache-safe)
+Route::redirect('/', '/admin');
 
-// Protected Admin Portal Routes (Requires Authentication)
-Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+// Protected Admin Portal Routes (Requires Active Admin Authentication)
+Route::middleware(['auth', 'active', 'role:super_admin,admin'])->prefix('admin')->name('admin.')->group(function () {
     // Dashboard
     Route::get('/', DashboardIndex::class)->name('dashboard');
     Route::get('/dashboard', DashboardIndex::class);

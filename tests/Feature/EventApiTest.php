@@ -17,6 +17,8 @@ class EventApiTest extends TestCase
 
     public function test_can_list_events_with_filters()
     {
+        $user = User::factory()->create();
+
         Event::create([
             'title' => 'Adeyemi Annual Reunion',
             'type' => 'reunion',
@@ -32,18 +34,18 @@ class EventApiTest extends TestCase
         ]);
 
         // Unfiltered
-        $response = $this->getJson('/api/events');
+        $response = $this->actingAs($user, 'sanctum')->getJson('/api/events');
         $response->assertStatus(200)
             ->assertJsonCount(2, 'data');
 
         // Filter by search
-        $searchRes = $this->getJson('/api/events?search=Reunion');
+        $searchRes = $this->actingAs($user, 'sanctum')->getJson('/api/events?search=Reunion');
         $searchRes->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', 'Adeyemi Annual Reunion');
 
         // Filter by type
-        $typeRes = $this->getJson('/api/events?type=birth');
+        $typeRes = $this->actingAs($user, 'sanctum')->getJson('/api/events?type=birth');
         $typeRes->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', 'Grandpa 80th Birthday');
@@ -139,7 +141,7 @@ class EventApiTest extends TestCase
             ->assertJsonPath('data.person_id', $person->id);
 
         // Fetch participants
-        $getRes = $this->getJson("/api/events/{$event->id}/participants");
+        $getRes = $this->actingAs($user, 'sanctum')->getJson("/api/events/{$event->id}/participants");
         $getRes->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.person.first_name', 'Babatunde');

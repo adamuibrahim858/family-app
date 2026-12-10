@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\PersonResource;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -16,6 +18,7 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
+            'device_name' => 'nullable|string|max:100',
         ]);
 
         $user = User::create([
@@ -26,12 +29,13 @@ class AuthController extends Controller
             'status' => 'active',
         ]);
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $tokenName = $validated['device_name'] ?? 'mobile_app';
+        $token = $user->createToken($tokenName)->plainTextToken;
         $person = $user->person;
 
         return response()->json([
-            'data' => $user,
-            'person' => $person ? new \App\Http\Resources\PersonResource($person) : null,
+            'data' => new UserResource($user),
+            'person' => $person ? new PersonResource($person) : null,
             'access_token' => $token,
             'token_type' => 'Bearer',
         ], 201);
@@ -39,25 +43,33 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'email' => 'required|string|email',
             'password' => 'required|string',
+            'device_name' => 'nullable|string|max:100',
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $user = User::where('email', $validated['email'])->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if (!$user || !Hash::check($validated['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials do not match our records.'],
             ]);
         }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        if ($user->status !== 'active') {
+            return response()->json([
+                'message' => 'Your account is inactive or suspended.',
+            ], 403);
+        }
+
+        $tokenName = $validated['device_name'] ?? 'mobile_app';
+        $token = $user->createToken($tokenName)->plainTextToken;
         $person = $user->person;
 
         return response()->json([
-            'data' => $user,
-            'person' => $person ? new \App\Http\Resources\PersonResource($person) : null,
+            'data' => new UserResource($user),
+            'person' => $person ? new PersonResource($person) : null,
             'access_token' => $token,
             'token_type' => 'Bearer',
         ]);
@@ -65,10 +77,10 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        $request->user()->currentAccessToken()?->delete();
 
         return response()->json([
-            'message' => 'Logged out successfully'
+            'message' => 'Logged out successfully',
         ]);
     }
 
@@ -78,8 +90,37 @@ class AuthController extends Controller
         $person = $user?->person;
 
         return response()->json([
-            'data' => $user,
-            'person' => $person ? new \App\Http\Resources\PersonResource($person) : null,
+            'data' => $user ? new UserResource($user) : null,
+            'person' => $person ? new PersonResource($person) : null,
+        ]);
+    }
+
+    public function changePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => 'required|string',
+            'password' => 'required|string|min:8|confirmed|different:current_password',
+        ]);
+
+        $user = $request->user();
+        if (!Hash::check($validated['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['The current password is incorrect.'],
+            ]);
+        }
+
+        $user->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        // Revoke other active tokens on password change for security
+        $currentTokenId = $user->currentAccessToken()?->id;
+        $user->tokens()
+            ->when($currentTokenId, fn ($q) => $q->where('id', '!=', $currentTokenId))
+            ->delete();
+
+        return response()->json([
+            'message' => 'Password updated successfully.',
         ]);
     }
 }

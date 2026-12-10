@@ -23,10 +23,22 @@ class PersonController extends Controller
 
     public function store(StorePersonRequest $request): PersonResource
     {
+        $user = $request->user();
         $data = $request->validated();
-        if (auth()->check() && empty($data['created_by'])) {
-            $data['created_by'] = auth()->id();
+
+        if ($user && !$user->isAdmin() && !$user->hasPermission('persons.create')) {
+            $incomingEmail = $data['email'] ?? null;
+            if (!empty($incomingEmail) && strcasecmp($incomingEmail, $user->email) !== 0) {
+                abort(403, 'You can only create a family profile using your own email address.');
+            }
+            if ($user->person !== null) {
+                abort(403, 'Your account is already linked to an existing family profile.');
+            }
+            $data['created_by'] = $user->id;
+        } elseif ($user && empty($data['created_by'])) {
+            $data['created_by'] = $user->id;
         }
+
         $person = $this->personRepository->create($data);
         return new PersonResource($person);
     }
@@ -39,12 +51,28 @@ class PersonController extends Controller
 
     public function update(UpdatePersonRequest $request, int $id): PersonResource
     {
+        $user = $request->user();
+        $existing = $this->personRepository->findById($id);
+
+        if ($user && !$user->isAdmin() && !$user->hasPermission('persons.update')) {
+            $ownsByCreator = $existing->created_by !== null && $existing->created_by === $user->id;
+            $ownsByEmail = !empty($existing->email) && strcasecmp($existing->email, $user->email) === 0;
+            if (!$ownsByCreator && !$ownsByEmail) {
+                abort(403, 'You do not have permission to update another family member.');
+            }
+        }
+
         $person = $this->personRepository->update($id, $request->validated());
         return new PersonResource($person);
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
+        $user = $request->user();
+        if ($user && !$user->isAdmin() && !$user->hasPermission('persons.delete')) {
+            abort(403, 'Forbidden. Only administrators can delete family members.');
+        }
+
         $this->personRepository->delete($id);
         return response()->json(null, 204);
     }
@@ -74,6 +102,21 @@ class PersonController extends Controller
     {
         $tree = $this->personRepository->getFamilyTree($id);
         return response()->json(['data' => $tree]);
+    }
+
+    public function relationship(Request $request, \App\Services\FamilyTreeService $treeService): JsonResponse
+    {
+        $validated = $request->validate([
+            'person_a' => 'required|integer|exists:persons,id',
+            'person_b' => 'required|integer|exists:persons,id',
+        ]);
+
+        $result = $treeService->findRelationship(
+            (int) $validated['person_a'],
+            (int) $validated['person_b']
+        );
+
+        return response()->json(['data' => $result]);
     }
 }
 

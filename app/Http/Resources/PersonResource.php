@@ -35,7 +35,7 @@ class PersonResource extends JsonResource
             'blood_group' => $this->blood_group,
             'genotype' => $this->genotype,
             'biography' => $this->biography,
-            'passport' => $this->passport,
+            'passport' => \App\Support\MediaUrl::toAbsolute($this->passport),
             'father_id' => $this->father_id,
             'mother_id' => $this->mother_id,
             'father' => new PersonResource($this->whenLoaded('father')),
